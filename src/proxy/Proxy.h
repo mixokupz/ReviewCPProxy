@@ -250,17 +250,17 @@ namespace proxy {
                 if (entry == proxy->cache.end()) {
                     proxy->cache_lock.unlock();
                     int resource_fd = create_resource_request(parse_data.url, parse_data.headers);
-                    proxy->cache_lock.lock();
-
                     PLOGI << "Not found " << cache_key << " in cache";
                     auto cache_entry = std::make_shared<CacheEntry>();
+		    cache_entry->size = 0;
+                    
+		    proxy->cache_lock.lock();
                     cache_entry->key = cache_key;
                     proxy->cache[cache_key] = cache_entry;
 		    cache_entry->data = new char[cache_entry->capacity];
-		    cache_entry->size = 0;
-                    PLOGI << "url for creating server " << parse_data.url;
-
                     proxy->fd_to_cache[resource_fd] = cache_entry;
+		    proxy->cache_lock.unlock();
+                    PLOGI << "url for creating server " << parse_data.url;
 
                     auto resource_arg = new ThreadData{proxy, resource_fd};
 
@@ -268,13 +268,13 @@ namespace proxy {
 
                     auto rc = pthread_create(&thread, nullptr, &Proxy::process_resource_connection, resource_arg);
                     if (rc != 0) {
-                        proxy->cache_lock.unlock();
+                    //    proxy->cache_lock.unlock();
                         close(resource_fd);
                         throw_errno("failed to pthread_create() for resource read");
                     } else {
                         rc = pthread_detach(thread);
                         if (rc != 0) {
-                            proxy->cache_lock.unlock();
+                      //      proxy->cache_lock.unlock();
                             close(resource_fd);
                             throw_errno("pthread_detach() failed");
                         }
@@ -292,7 +292,7 @@ namespace proxy {
 
                 size_t already_written = 0;
 		
-		while (!proxy->is_shutting_down()) {
+    	    	while (!proxy->is_shutting_down()) {
 
 		    cache_entry->lock.lock();
 
@@ -351,8 +351,8 @@ namespace proxy {
 
             proxy->cache_lock.lock();
             auto cache_entry = proxy->fd_to_cache[resource_fd];
-            PLOGI << "started reading from " << cache_entry->key;
             proxy->cache_lock.unlock();
+            PLOGI << "started reading from " << cache_entry->key;
 
 
             custom_data_t parse_data;
