@@ -60,6 +60,12 @@ public:
             throw_errno("Failed to broadcast cv");
         }
     }
+    void signal(){
+    	auto rc = pthread_cond_signal(&cv);
+	if(rc != 0){
+	    throw_errno("Failed to signal cv");
+	}
+    }
 };
 
 class AtomicInt {

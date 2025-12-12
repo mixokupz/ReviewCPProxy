@@ -174,7 +174,8 @@ namespace proxy {
             		cache_entry->data = newbuf;
             		cache_entry->capacity = new_capacity;
 
-            		cache_entry->data_change_cv.broadcast();
+            		//cache_entry->data_change_cv.broadcast();
+            		cache_entry->data_resized_cv.signal();
             		cache_entry->lock.unlock();
         		}
 
@@ -383,7 +384,7 @@ namespace proxy {
 
                     cache_entry->lock.lock();
 		    while(cache_entry->size + read_count > cache_entry->capacity){
-		    	cache_entry->data_change_cv.wait(cache_entry->lock);
+		    	cache_entry->data_resized_cv.wait(cache_entry->lock);
 		    }
 		    memcpy(cache_entry->data + cache_entry->size, buf, read_count);
 		    cache_entry->size += read_count;

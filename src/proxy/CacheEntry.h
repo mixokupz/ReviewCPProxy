@@ -23,6 +23,7 @@ public:
 
     LockWrapper lock;
     CVWrapper data_change_cv;
+    CVWrapper data_resized_cv;
 
     AtomicInt listeners_count;
 
